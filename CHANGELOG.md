@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-21
+
 Initial release.
 
 - `IWebauthnService`: `isAvailable()`, `enrol(name)` and `login()`, the two ceremonies of the browser against the JSON
