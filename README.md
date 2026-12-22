@@ -42,6 +42,8 @@ au.enhance({ host: document.body, component: {} });
 | Package | |
 |---|---|
 | [`blackcube/webauthn`](https://packagist.org/packages/blackcube/webauthn) ([GitHub](https://github.com/blackcubeio/webauthn)) | the options and the verification of the ceremonies in a Yii3 application |
+| [`@blackcube/nestjs-webauthn`](https://www.npmjs.com/package/@blackcube/nestjs-webauthn) ([GitHub](https://github.com/blackcubeio/nestjs-webauthn)) | the options and the verification of the ceremonies in a NestJS application |
+| [`axum-webauthn`](https://crates.io/crates/axum-webauthn) ([GitHub](https://github.com/blackcubeio/axum-webauthn)) | the options and the verification of the ceremonies in an axum application |
 
 ## License
 
