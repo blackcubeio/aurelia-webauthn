@@ -9,8 +9,9 @@ declare(strict_types=1);
  */
 
 /**
- * THE PHP SERVER OF THE TESTS OF @blackcube/aurelia-webauthn — blackcube/webauthn (the local yii-webauthn, by a path
- * repository) behind the four routes the ceremonies call, under the built-in server of PHP (`php -S`), started by
+ * THE PHP SERVER OF THE TESTS OF @blackcube/aurelia-webauthn — blackcube/webauthn (from Packagist) behind the four
+ * routes the ceremonies call, written as an application writes them: the sample `PasskeyCeremonies` and
+ * `PasskeyMiddleware` of the package, under the built-in server of PHP (`php -S`), started by
  * `test/global-setup.ts`. No mock: the options, the verifications, the single-use challenges and the stored keys are
  * the ones of the package. The keys live in a SQLite file and the challenges in a file cache, both under the
  * temporary directory, so that they outlive the request as in an application; `POST /reset` empties them.
@@ -22,8 +23,7 @@ declare(strict_types=1);
 
 use App\Middlewares\PasskeyMiddleware;
 use App\Migrations\M000000000000CreatePasskeys;
-use App\Models\Passkey;
-use Blackcube\Webauthn\Enums\ChallengePurpose;
+use App\Services\PasskeyCeremonies;
 use Blackcube\Webauthn\PasskeyChallenges;
 use Blackcube\Webauthn\Webauthn;
 use Blackcube\Webauthn\WebauthnConfig;
@@ -33,7 +33,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\NullLogger;
-use Yiisoft\Cache\Cache;
 use Yiisoft\Cache\File\FileCache;
 use Yiisoft\Db\Cache\SchemaCache;
 use Yiisoft\Db\Connection\ConnectionProvider;
@@ -41,10 +40,12 @@ use Yiisoft\Db\Migration\Informer\NullMigrationInformer;
 use Yiisoft\Db\Migration\Migrator;
 use Yiisoft\Db\Sqlite\Connection;
 use Yiisoft\Db\Sqlite\Driver;
+use Yiisoft\Session\Session;
 
 require __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/vendor/blackcube/webauthn/samples/Migrations/M000000000000CreatePasskeys.php';
 require_once __DIR__ . '/vendor/blackcube/webauthn/samples/Models/Passkey.php';
+require_once __DIR__ . '/vendor/blackcube/webauthn/samples/Services/PasskeyCeremonies.php';
 require_once __DIR__ . '/vendor/blackcube/webauthn/samples/Middlewares/PasskeyMiddleware.php';
 
 const OWNER_ID = 42;
@@ -140,7 +141,8 @@ if ($method === 'OPTIONS') {
     $connection = connection();
     $webauthnConfig = new WebauthnConfig('localhost', requestHeader('Origin'));
     $webauthn = new Webauthn($webauthnConfig, new NullLogger());
-    $passkeyChallenges = new PasskeyChallenges(new Cache(new FileCache(dataDirectory() . '/challenges')), $webauthnConfig);
+    $passkeyChallenges = new PasskeyChallenges(new FileCache(dataDirectory() . '/challenges'), new Session(), $webauthnConfig);
+    $passkeyCeremonies = new PasskeyCeremonies($webauthn, $passkeyChallenges);
     $body = $request->getParsedBody();
     $userHandle = base64UrlEncode((string) OWNER_ID);
 
@@ -153,54 +155,29 @@ if ($method === 'OPTIONS') {
             ]);
         })(),
 
-        '/account/passkeys/challenge' => (static function () use ($responseFactory, $webauthn, $passkeyChallenges, $userHandle): ResponseInterface {
-            $enrolledCredentials = [];
-            foreach (Passkey::queryByOwnerId(OWNER_ID)->each() as $passkey) {
-                $enrolledCredentials[] = [
-                    'id' => $passkey->getId(),
-                    'transports' => $passkey->getTransports() === '' ? [] : explode(',', $passkey->getTransports()),
-                ];
-            }
-            $challenge = $passkeyChallenges->issue(ChallengePurpose::Enrol, OWNER_ID);
-            return answer($responseFactory->createResponse(200), $webauthn->getCreationOptions($challenge, $userHandle, OWNER_NAME, 'Owner', $enrolledCredentials));
+        '/account/passkeys/challenge' => (static function () use ($responseFactory, $passkeyCeremonies, $userHandle, $request): ResponseInterface {
+            return answer($responseFactory->createResponse(200), $passkeyCeremonies->enrolOptions(OWNER_ID, $userHandle, OWNER_NAME, 'Owner', $request));
         })(),
 
-        '/account/passkeys' => (static function () use ($responseFactory, $webauthn, $passkeyChallenges, $userHandle, $body, $request): ResponseInterface {
+        '/account/passkeys' => (static function () use ($responseFactory, $passkeyCeremonies, $body, $request): ResponseInterface {
             $response = answer($responseFactory->createResponse(422), [
                 'refused' => true,
             ]);
-            $pendingChallenge = $passkeyChallenges->take((string) ($body['challenge'] ?? ''), ChallengePurpose::Enrol);
-            if ($pendingChallenge !== null && $pendingChallenge->getUserId() === OWNER_ID) {
-                $credentialRecord = $webauthn->verifyRegistration($body['credential'], $body['challenge'], $userHandle, OWNER_NAME, 'Owner', $request);
-                if ($credentialRecord !== null) {
-                    $aaguid = $credentialRecord->aaguid->toRfc4122();
-                    $passkey = new Passkey();
-                    $passkey->setId(base64UrlEncode($credentialRecord->publicKeyCredentialId));
-                    $passkey->setName((string) ($body['name'] ?? ''));
-                    $passkey->setOwnerId(OWNER_ID);
-                    $passkey->setType($credentialRecord->type);
-                    $passkey->setAttestationType($credentialRecord->attestationType);
-                    $passkey->setAaguid($aaguid === '00000000-0000-0000-0000-000000000000' ? null : $aaguid);
-                    $passkey->setCredentialPublicKey(base64UrlEncode($credentialRecord->credentialPublicKey));
-                    $passkey->setUserHandle($userHandle);
-                    $passkey->setCounter($credentialRecord->counter);
-                    $passkey->setTransports(implode(',', $credentialRecord->transports));
-                    $passkey->save();
-                    $response = answer($responseFactory->createResponse(200), [
-                        'id' => $passkey->getId(),
-                        'name' => $passkey->getName(),
-                    ]);
-                }
+            $passkey = $passkeyCeremonies->enrol(OWNER_ID, $body, $request);
+            if ($passkey !== null) {
+                $response = answer($responseFactory->createResponse(200), [
+                    'id' => $passkey->getId(),
+                    'name' => $passkey->getName(),
+                ]);
             }
             return $response;
         })(),
 
-        '/auth/passkeys/challenge' => (static function () use ($responseFactory, $webauthn, $passkeyChallenges, $request): ResponseInterface {
-            $challenge = $passkeyChallenges->issue(ChallengePurpose::Login);
-            return answer($responseFactory->createResponse(200), $webauthn->getRequestOptions($challenge, $request));
+        '/auth/passkeys/challenge' => (static function () use ($responseFactory, $passkeyCeremonies, $request): ResponseInterface {
+            return answer($responseFactory->createResponse(200), $passkeyCeremonies->loginOptions($request));
         })(),
 
-        '/auth/passkeys/token' => (static function () use ($responseFactory, $webauthn, $passkeyChallenges, $request): ResponseInterface {
+        '/auth/passkeys/token' => (static function () use ($responseFactory, $passkeyCeremonies, $request): ResponseInterface {
             $signInHandler = new class ($responseFactory) implements RequestHandlerInterface {
                 public function __construct(
                     private readonly ResponseFactory $responseFactory,
@@ -216,7 +193,7 @@ if ($method === 'OPTIONS') {
                     ]);
                 }
             };
-            $passkeyMiddleware = new PasskeyMiddleware($webauthn, $passkeyChallenges, $responseFactory);
+            $passkeyMiddleware = new PasskeyMiddleware($passkeyCeremonies, $responseFactory);
             return answer($passkeyMiddleware->process($request, $signInHandler));
         })(),
 

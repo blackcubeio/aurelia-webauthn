@@ -3,22 +3,16 @@
     "description": "The server of the tests of @blackcube/aurelia-webauthn: blackcube/webauthn behind the routes the ceremonies call",
     "type": "project",
     "license": "BSD-3-Clause",
-    "minimum-stability": "dev",
     "prefer-stable": true,
-    "repositories": [
-        {
-            "type": "path",
-            "url": "../../../../php/yii-webauthn"
-        }
-    ],
     "require": {
         "php": "^8.2",
-        "blackcube/webauthn": "*",
+        "blackcube/webauthn": "^2.0",
         "httpsoft/http-message": "^1.1",
         "httpsoft/http-server-request": "^1.1",
         "yiisoft/cache-file": "^3.2",
         "yiisoft/db-migration": "^2.2",
-        "yiisoft/db-sqlite": "^2.0"
+        "yiisoft/db-sqlite": "^2.0",
+        "yiisoft/session": "^3.0"
     },
     "config": {
         "sort-packages": true,

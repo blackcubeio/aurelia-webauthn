@@ -35,9 +35,9 @@ au.enhance({ host: document.body, component: {} });
 
 ## Tests
 
-- Vitest in browser mode, Chromium by Playwright (`vitest.config.mts`), `test/webauthn.spec.ts`: 7 tests on 2026-12-21 — enrolment then login, a second enrolment refused (`InvalidStateError`), a login without key (`NotAllowedError`), a key unknown to the server (`ApiRefusal`), both attributes on a click, `webauthn-failed`, the elements removed without authenticator. No mock.
+- Vitest in browser mode, Chromium by Playwright (`vitest.config.mts`), `test/webauthn.spec.ts`: 7 tests on 2026-12-22 — enrolment then login, a second enrolment refused (`InvalidStateError`), a login without key (`NotAllowedError`), a key unknown to the server (`ApiRefusal`), both attributes on a click, `webauthn-failed`, the elements removed without authenticator. No mock.
 - The authenticator is the virtual one of Chromium, added by the DevTools protocol (`cdp()` of `vitest/browser`, `WebAuthn.addVirtualAuthenticator`: ctap2, internal, resident key, user verified) (`test/bench.ts`).
-- The server is `blackcube/webauthn` under `php -S` (`test/server-php/router.php`, started by `test/global-setup.ts` on a free port): the sample `Passkey`, migration and `PasskeyMiddleware` of the package, keys in SQLite and challenges in a `FileCache` under the temporary directory, `rpId` `localhost`, origin read from the `Origin` header; `POST /reset` empties both. Its dependencies: `composer install` in `test/server-php`, `blackcube/webauthn` taken from `../../../../php/yii-webauthn` (path repository).
+- The server is `blackcube/webauthn` under `php -S` (`test/server-php/router.php`, started by `test/global-setup.ts` on a free port): the sample `Passkey`, migration, `PasskeyCeremonies` and `PasskeyMiddleware` of the package, keys in SQLite and challenges in a `FileCache` under the temporary directory (`PasskeyChallenges` also receives a `Session`, unused while the cache persists), `rpId` `localhost`, origin read from the `Origin` header; `POST /reset` empties both. Its dependencies: `composer install` in `test/server-php`, `blackcube/webauthn` `^2.0` from Packagist.
 
 ```bash
 npm install
