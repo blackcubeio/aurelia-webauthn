@@ -12,7 +12,7 @@
 | Defaults | `/account/passkeys/challenge`, `/account/passkeys`, `/auth/passkeys/challenge`, `/auth/passkeys/token` (`src/enums/webauthn.ts:2-7`, `src/configure.ts:22-27`) |
 | Events | `webauthn-done`, `webauthn-failed` (`src/enums/webauthn.ts:10-13`), bubbling `CustomEvent` (`src/attributes/abstract-webauthn-attribute.ts:60-65`) |
 | Builds | one ES module `dist/index.es.js`, declarations `dist/types/` (`vite.config.mts`, `package.json` `build`); `aurelia`, `@aurelia/*` and `@blackcube/aurelia-api` stay external |
-| Requires | peer `aurelia` ^2.0.0-rc.2, peer `@blackcube/aurelia-api` ^1.0.2 (a refusal without body rejects with `ApiRefusal` from 1.0.2 on) |
+| Requires | peer `aurelia` ^2.0.0-rc.2, peer `@blackcube/aurelia-api` ^2.0.0 (a refusal without body rejects with `ApiRefusal` from 1.0.2 on) |
 | Application side | `blackcube/webauthn` (Packagist, GitHub `blackcubeio/webauthn`) |
 | License | BSD-3-Clause |
 
