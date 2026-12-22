@@ -6,7 +6,7 @@
 npm install @blackcube/aurelia-webauthn
 ```
 
-Peer dependencies: `aurelia` `^2.0.0-rc.2`, `@blackcube/aurelia-api` `^1.0.2`. ESM only.
+Peer dependencies: `aurelia` `^2.0.0-rc.2`, `@blackcube/aurelia-api` `^2.0.0`. ESM only.
 
 ```typescript
 import { AbstractWebauthnAttribute, IWebauthnConfiguration, IWebauthnService, WebauthnConfiguration, WebauthnEvent, WebauthnRoute, type IWebauthnConfig } from '@blackcube/aurelia-webauthn';
@@ -78,4 +78,4 @@ npm test        # the tests, in Chromium, against blackcube/webauthn under PHP
 ```
 
 The tests need PHP and the dependencies of their server: `composer install` in `test/server-php`, which takes
-`blackcube/webauthn` from the neighbouring `php/yii-webauthn` (a path repository).
+`blackcube/webauthn` `^2.0` from Packagist.
