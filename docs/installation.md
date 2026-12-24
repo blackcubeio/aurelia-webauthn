@@ -6,7 +6,7 @@
 npm install @blackcube/aurelia-webauthn
 ```
 
-Peer dependencies: `aurelia` `^2.0.0-rc.2`, `@blackcube/aurelia-api` `^2.0.0`. ESM only.
+Peer dependencies: `aurelia` `^2.0.0-rc.2`, `@blackcube/aurelia-api` `^2.0`. ESM only.
 
 ```typescript
 import { AbstractWebauthnAttribute, IWebauthnConfiguration, IWebauthnService, WebauthnConfiguration, WebauthnEvent, WebauthnRoute, type IWebauthnConfig } from '@blackcube/aurelia-webauthn';
