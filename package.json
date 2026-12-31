@@ -1,6 +1,6 @@
 {
     "name": "@blackcube/aurelia-webauthn",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "description": "Blackcube WebAuthn for Aurelia 2: the passkey ceremonies of the browser, a service and two attributes that enrol a passkey and sign in with it; the routes they call come from blackcube/webauthn (Yii3)",
     "author": "Philippe Gaultier <philippe@blackcube.io>",
     "license": "BSD-3-Clause",
@@ -50,5 +50,13 @@
         "build:watch": "vite build --watch",
         "prepublishOnly": "npm run build",
         "test": "vitest run"
-    }
+    },
+    "keywords": [
+        "aurelia",
+        "aurelia2",
+        "webauthn",
+        "passkey",
+        "fido2",
+        "authentication"
+    ]
 }
